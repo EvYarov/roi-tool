@@ -112,6 +112,9 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:15px}
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;margin-bottom:15px}
 .slider-row{display:flex;align-items:center;gap:13px;padding:14px 15px;background:var(--bg);border-radius:var(--r-sm)}
+.slider-wrap{background:var(--bg);border-radius:var(--r-sm)}
+.slider-wrap .slider-row{border-radius:var(--r-sm) var(--r-sm) 0 0}
+.slider-cap{font-size:11.5px;color:var(--fg-3);line-height:1.4;padding:0 15px 12px}
 .slider-row .sl{font-size:11px;color:var(--fg-2);text-transform:uppercase;letter-spacing:.06em;font-weight:600;white-space:nowrap}
 input[type=range]{-webkit-appearance:none;appearance:none;background:none;flex:1;padding:0;border:none;height:22px;box-shadow:none}
 input[type=range]:focus{box-shadow:none}
@@ -213,7 +216,7 @@ pre{background:var(--primary);color:#E2E8F0;border-radius:var(--r);padding:20px;
 <header>
   <div class="brand">
     <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>
-    <div><h1>Калькулятор ROI обучения</h1><p>T×DG · модель Phillips ROI</p></div>
+    <div><h1>Калькулятор предварительной оценки ROI обучения</h1><p>T×DG · на основе формулы ROI и принципов методологии Phillips</p></div>
   </div>
 </header>
 
@@ -240,6 +243,11 @@ pre{background:var(--primary);color:#E2E8F0;border-radius:var(--r);padding:20px;
 </nav>
 
 <div id="viewI">
+  <div id="demoBanner" style="display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:16px;background:var(--warn-bg);border:1px solid rgba(180,83,9,.25);border-radius:var(--r);font-size:13.5px;color:#92400E;line-height:1.4">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span style="flex:1">Показан демонстрационный пример. Эти цифры не относятся к вашей программе.</span>
+    <button id="clearBtn" class="btn sec" style="padding:7px 14px;font-size:13px;white-space:nowrap">Очистить расчёт</button>
+  </div>
   <div class="steps" id="steps">
     <div class="step on" data-step="1"><div class="s-n"><span class="dot">1</span>Шаг</div><div class="s-t">Затраты</div></div>
     <div class="step" data-step="2"><div class="s-n"><span class="dot">2</span>Шаг</div><div class="s-t">Эффекты</div></div>
@@ -247,7 +255,7 @@ pre{background:var(--primary);color:#E2E8F0;border-radius:var(--r);padding:20px;
   </div>
 
   <div id="p1" class="panel">
-    <p class="hint">Добавьте типовые статьи или свою строку. Считайте всё: скрытые затраты занижают знаменатель и завышают ROI — на защите это вскроется.</p>
+    <p class="hint">Добавьте типовые статьи или свою строку. Считайте всё, включая скрытое: часы участников = число человек × часы обучения × средняя ставка в час. Заниженные затраты завышают ROI — на защите это вскроется.</p>
     <div class="chips" id="cPre"></div>
     <div id="cRows"></div>
     <div class="lsum"><span>Итого затрат</span><span class="num" id="cSum">—</span></div>
@@ -310,12 +318,12 @@ var IC={
 };
 var COSTP=[["Гонорар тренера / провайдера",450000],["Разработка и адаптация программы",120000],["Часы участников (ЗП за время обучения)",180000],["Логистика, аренда, материалы",50000],["Платформа, лицензии, LMS",0],["Время HR и методистов",0],["Дорога и проживание",0]];
 var EFFP=[
-{k:"Текучесть",name:"Текучесть персонала",dir:"down",unit:"%",was:18,now:13,cost:250000,freq:1,base:200,hint:"Цена единицы = стоимость замены одного сотрудника. База = численность подразделения."},
-{k:"Время обработки",name:"Время обработки заявки",dir:"down",unit:"мин",was:45,now:32,cost:15,freq:5000,base:0,hint:"Цена единицы = стоимость минуты работы. Частота = заявок в год."},
-{k:"Средний чек",name:"Средний чек сделки",dir:"up",unit:"rub",was:80000,now:92000,cost:1,freq:600,base:0,hint:"Частота = количество сделок в год."},
-{k:"Ошибки и брак",name:"Количество ошибок",dir:"down",unit:"шт",was:120,now:74,cost:8000,freq:12,base:0,hint:"Цена единицы = стоимость исправления одной ошибки. Частота = периодов в год."},
-{k:"Конверсия",name:"Конверсия в сделку",dir:"up",unit:"%",was:12,now:16,cost:80000,freq:1,base:1500,hint:"Цена единицы = маржа одной сделки. База = лидов в год."},
-{k:"Просрочка задач",name:"Доля просроченных задач",dir:"down",unit:"%",was:22,now:14,cost:12000,freq:1,base:3000,hint:"Цена единицы = потери от одной просрочки. База = задач в год."}];
+{k:"Текучесть",name:"Текучесть персонала",dir:"down",unit:"%",was:18,now:13,cost:250000,freq:1,base:200,hint:"Цена единицы — полная стоимость замены сотрудника: подбор, простой позиции, время руководителя, адаптация, период сниженной продуктивности. База — численность подразделения."},
+{k:"Время обработки",name:"Время обработки заявки",dir:"down",unit:"мин",was:45,now:32,cost:15,freq:5000,base:0,hint:"Цена единицы — стоимость одной минуты работы. Частота — сколько заявок обрабатывается за год."},
+{k:"Средний чек",name:"Средний чек сделки",dir:"up",unit:"rub",was:80000,now:92000,cost:1,freq:600,base:0,margin:100,hint:"Было/стало — сумма чека в рублях. Частота — число сделок за год. Маржинальность — какая доля выручки является прибылью (рост чека ≠ вся прибыль)."},
+{k:"Ошибки и брак",name:"Количество ошибок",dir:"down",unit:"шт",was:120,now:74,cost:8000,freq:12,base:0,hint:"Цена единицы — стоимость исправления одной ошибки. Частота — сколько раз за год измеряется показатель (например, 12 = помесячно)."},
+{k:"Конверсия",name:"Конверсия в сделку",dir:"up",unit:"%",was:12,now:16,cost:80000,freq:1,base:1500,hint:"Цена единицы — маржа одной сделки. База — число лидов за год, к которым применяется процент конверсии."},
+{k:"Просрочка задач",name:"Доля просроченных задач",dir:"down",unit:"%",was:22,now:14,cost:12000,freq:1,base:3000,hint:"Цена единицы — потери от одной просрочки. База — число задач за год, к которым относится процент просрочки."}];
 var ISO=[
 {v:"Контрольная группа: сравнение обученных и необученных сотрудников",w:95,l:"Контрольная группа",d:"Самый сильный метод. Нужна сопоставимая группа, которая не проходила обучение."},
 {v:"Трендовая линия: экстраполяция динамики показателя до обучения",w:80,l:"Трендовая линия",d:"Нужна стабильная история показателя минимум за 6 месяцев до старта."},
@@ -341,7 +349,11 @@ function calc(e){
  var du=e.unit==="%"?(d/100)*(+e.base||0):d;
  var good=(e.dir==="up"&&now>was)||(e.dir==="down"&&now<was);
  var uc=e.unit==="rub"?1:(+e.cost||0);
- return {b:(good?1:-1)*du*(+e.freq||1)*uc*((+e.infl||0)/100),good:good,zero:now===was};
+ var freq=e.unit==="%"?1:(+e.freq||1); // для % годовой охват задаёт База, частота не применяется
+ // маржинальность применяется только к рублёвым показателям роста выручки; по умолчанию 100%
+ var showMargin=e.unit==="rub"&&e.dir==="up";
+ var margin=showMargin?((e.margin===undefined?100:+e.margin||0)/100):1;
+ return {b:(good?1:-1)*du*freq*uc*margin*((+e.infl||0)/100),good:good,zero:now===was,showMargin:showMargin};
 }
 function totals(){
  var tc=S.costs.reduce(function(s,c){return s+(+c.v||0);},0),tb=0,rows=[];
@@ -355,7 +367,7 @@ function issues(){
  S.effects.forEach(function(e){
   if(e.unit==="%"&&!(+e.base))a.push(["bad","«"+e.name+"»: процентный показатель без базы не монетизируется."]);
   if((+e.infl||0)>=100)a.push(["warn","«"+e.name+"»: вклад обучения 100% — сторонние факторы не вычтены."]);
-  if(!(+e.freq))a.push(["warn","«"+e.name+"»: не задана частота в год — эффект посчитан разово."]);
+  if(e.unit!=="%"&&!(+e.freq))a.push(["warn","«"+e.name+"»: не задана частота в год — эффект посчитан разово."]);
   if(e.unit!=="rub"&&!(+e.cost))a.push(["warn","«"+e.name+"»: не задана цена единицы, строка не даёт выгоды."]);
  });
  var t=totals();
@@ -389,7 +401,7 @@ function renderStrip(){
  $("hBcr").textContent=t.tc>0?t.bcr.toFixed(1)+":1":"—";
  $("hRoi").style.color=t.roi<0?"var(--bad)":"var(--primary)";
  var f=$("relFill");f.style.width=c+"%";f.style.background=rc(c);
- var rv=$("relVal");rv.textContent=rw(c)+" · "+c+"%";rv.style.color=rcT(c);rv.style.background=rbg(c);
+ var rv=$("relVal");rv.textContent="доказательность: "+rw(c);rv.style.color=rcT(c);rv.style.background=rbg(c);
 }
 function renderCosts(){
  $("cPre").innerHTML=COSTP.map(function(p,i){
@@ -421,14 +433,21 @@ function renderEffects(){
     +'<div><label>Было</label><input type="number" data-ei="'+i+'" data-ef="was" value="'+e.was+'" /></div>'
     +'<div><label>Стало</label><input type="number" data-ei="'+i+'" data-ef="now" value="'+e.now+'" /></div>'
    +'</div>'
-   +'<div class="'+(e.unit==="%"?"grid3":"grid2")+'">'
+   +'<div class="'+(e.unit==="rub"&&e.dir==="up"?"grid3":"grid2")+'">'
     +'<div><label>Цена единицы, ₽</label><input type="number" data-ei="'+i+'" data-ef="cost" value="'+e.cost+'"'+(e.unit==="rub"?" disabled":"")+' /></div>'
-    +'<div><label>Частота в год</label><input type="number" data-ei="'+i+'" data-ef="freq" value="'+e.freq+'" /></div>'
-    +(e.unit==="%"?'<div><label>База для %</label><input type="number" data-ei="'+i+'" data-ef="base" value="'+e.base+'" /></div>':"")
+    +(e.unit==="%"
+       ? '<div><label>База (событий в год)</label><input type="number" data-ei="'+i+'" data-ef="base" value="'+e.base+'" /></div>'
+       : '<div><label>Частота в год</label><input type="number" data-ei="'+i+'" data-ef="freq" value="'+e.freq+'" /></div>')
+    +(e.unit==="rub"&&e.dir==="up"
+       ? '<div><label>Маржинальность, %</label><input type="number" data-ei="'+i+'" data-ef="margin" min="0" max="100" value="'+(e.margin===undefined?100:e.margin)+'" /></div>'
+       : "")
    +'</div>'
-   +'<div class="slider-row"><span class="sl">Вклад обучения</span>'
+   +'<div class="slider-wrap">'
+    +'<div class="slider-row"><span class="sl">Вклад обучения</span>'
     +'<input type="range" min="0" max="100" step="5" data-ei="'+i+'" data-ef="infl" value="'+(+e.infl||0)+'" />'
     +'<span class="pct">'+(+e.infl||0)+'%</span></div>'
+    +'<div class="slider-cap">Какую долю изменения даёт именно обучение, а не сезон, премии, новый продукт или другие причины. Если не уверены — берите нижнюю оценку.</div>'
+   +'</div>'
    +(e.hint?'<div class="eff-hint">'+IC.info+'<span>'+esc(e.hint)+'</span></div>':"")
    +'</div>';
  }).join("")||'<div class="empty">Ни одного показателя. Выберите готовый выше или добавьте свой.</div>';
@@ -438,7 +457,7 @@ function renderIso(){
   var on=i===S.iso,bad=m.v==="__none__";
   return '<div class="iso'+(on?" on":"")+(bad?" warn":"")+'" data-iso="'+i+'"><div class="iso-h">'
    +'<span class="iso-l"><span class="iso-radio"></span><span class="iso-n">'+esc(m.l)+'</span></span>'
-   +'<span class="iso-w" style="background:'+rbg(m.w)+';color:'+rcT(m.w)+'">базовая '+m.w+'%</span>'
+   +'<span class="iso-w" style="background:'+rbg(m.w)+';color:'+rcT(m.w)+'">доказательность: '+rw(m.w)+'</span>'
    +'</div><div class="iso-d">'+esc(m.d)+'</div></div>';
  }).join("");
  $("nRows").innerHTML=INT.map(function(t,i){
@@ -463,25 +482,25 @@ function genText(){
  var roi=Math.round(t.roi),bcr=t.bcr.toFixed(1),pay=Math.round(t.pay);
  var sel=INT.filter(function(x){return S.intang[x];});
  if(S.tone==="board"){
-  return "ROI ПРОГРАММЫ «"+S.prog+"»\n\nROI "+roi+"% · BCR "+bcr+":1 · окупаемость "+pay+" мес.\nЗатраты "+fmt(t.tc)+" ₽ → денежная выгода "+fmt(t.tb)+" ₽/год.\nМетод изоляции вклада обучения: "+iso.l+".\nДостоверность оценки — "+rw(c)+" ("+c+"%).";
+  return "ROI ПРОГРАММЫ «"+S.prog+"»\n\nROI "+roi+"% · BCR "+bcr+":1 · окупаемость "+pay+" мес.\nЗатраты "+fmt(t.tc)+" ₽ → денежная выгода "+fmt(t.tb)+" ₽/год.\nМетод изоляции вклада обучения: "+iso.l+".\nДоказательность расчёта: "+rw(c)+".";
  }
- var s="ОЦЕНКА ROI ПРОГРАММЫ «"+S.prog+"»\nУчастников: "+S.parts+"\n\nРЕЗУЛЬТАТ\nROI: "+roi+"%   BCR: "+bcr+":1   Окупаемость: "+pay+" мес.\nНа каждый вложенный рубль возвращается "+bcr+" рубля.\n\nЗАТРАТЫ: "+fmt(t.tc)+" ₽\n";
+ var s="ОЦЕНКА ROI ПРОГРАММЫ «"+S.prog+"»\nУчастников: "+S.parts+"\n\nРЕЗУЛЬТАТ\nROI: "+roi+"%   BCR: "+bcr+":1   Окупаемость: "+pay+" мес.\nНа каждый 1 ₽ затрат приходится "+bcr+" ₽ общей денежной выгоды. После возврата вложений чистая выгода — "+(t.bcr-1).toFixed(1)+" ₽ на рубль.\n\nЗАТРАТЫ: "+fmt(t.tc)+" ₽\n";
  S.costs.forEach(function(c2){s+="— "+c2.n+": "+fmt(+c2.v||0)+" ₽\n";});
  s+="\nИЗМЕРИМЫЕ ЭФФЕКТЫ (после изоляции вклада обучения):\n";
  t.rows.forEach(function(r){s+="— "+r.e.name+": "+r.e.was+" → "+r.e.now+" "+ul(r.e.unit)+" ("+(r.e.dir==="up"?"рост":"сокращение")+", вклад обучения "+(+r.e.infl||0)+"%) = "+fmt(r.r.b)+" ₽/год"+(r.r.good||r.r.zero?"":"   [эффект отрицательный]")+"\n";});
  s+="Итого денежная выгода: "+fmt(t.tb)+" ₽/год\n\nКАК ИЗОЛИРОВАН ВКЛАД ОБУЧЕНИЯ:\n"+(iso.v==="__none__"?"Изоляция не проводилась.":iso.v)+"\n\n";
  if(sel.length){s+="НЕМАТЕРИАЛЬНЫЕ ЭФФЕКТЫ (не входят в ROI, оцениваются отдельно):\n";sel.forEach(function(x){s+="— "+x+"\n";});s+="\n";}
- s+="ДОСТОВЕРНОСТЬ ОЦЕНКИ: "+rw(c)+" ("+c+"%)\n";
+ s+="ДОКАЗАТЕЛЬНОСТЬ РАСЧЁТА: "+rw(c)+"\n";
  if(is.length){s+="Ограничения расчёта:\n";is.forEach(function(x,i){s+=(i+1)+". "+x[1]+"\n";});}
- s+="\nМЕТОДИКА: расчёт по модели Phillips ROI. Нематериальные эффекты вынесены отдельно и не монетизированы.";
+ s+="\nМЕТОДИКА: предварительная оценка на основе формулы ROI и принципов методологии Phillips. Расчёт предполагает, что эффект сохраняется в течение года. Нематериальные эффекты вынесены отдельно и не монетизированы.";
  if(S.tone==="careful"){s+="\n\nОГОВОРКИ:\n— Денежная оценка опирается на допущения о цене единицы и годовой частоте; при их пересмотре ROI изменится.\n— Эффект посчитан на горизонте одного года без учёта затухания.\n— Показатели рекомендуется перепроверить через 3–6 месяцев на устойчивость эффекта.";}
  return s;
 }
 function renderReport(){
  var t=totals(),iso=ISO[S.iso],c=reliab(),is=issues();
  $("rT").textContent="Оценка ROI программы «"+S.prog+"»";
- $("rS").textContent="Участников: "+S.parts+" · метод изоляции: "+iso.l+" · модель Phillips ROI";
- var badge=$("rBadge");badge.textContent="достоверность "+rw(c)+" · "+c+"%";badge.style.background=rbg(c);badge.style.color=rcT(c);
+ $("rS").textContent="Участников: "+S.parts+" · метод изоляции: "+iso.l+" · предварительная оценка (формула ROI, принципы Phillips)";
+ var badge=$("rBadge");badge.textContent="доказательность: "+rw(c);badge.style.background=rbg(c);badge.style.color=rcT(c);
  var maxB=Math.max.apply(null,t.rows.map(function(r){return Math.abs(r.r.b);}).concat([1]));
  var h='<div class="rep-m">'
   +'<div><div class="k">ROI</div><div class="v"'+(t.roi<0?' style="color:var(--bad)"':"")+'>'+Math.round(t.roi)+'%</div></div>'
@@ -499,9 +518,9 @@ function renderReport(){
  h+='<div class="tot"><span>Затраты <span class="num">'+fmt(t.tc)+'</span> ₽</span><span>Денежная выгода <span class="num">'+fmt(t.tb)+'</span> ₽/год</span></div>';
  var sel=INT.filter(function(x){return S.intang[x];});
  if(sel.length){h+='<div style="margin-top:28px"><div class="sec-t">Нематериальные эффекты — не входят в ROI</div><div class="tags">';sel.forEach(function(x){h+='<span class="tag">'+esc(x)+'</span>';});h+='</div></div>';}
- h+='<div class="relbox" style="background:'+rbg(c)+';color:'+rcT(c)+'">'+IC.alert+'<span><strong>Достоверность оценки '+rw(c)+' — '+c+'%.</strong> '+esc(iso.d)+'</span></div>';
+ h+='<div class="relbox" style="background:'+rbg(c)+';color:'+rcT(c)+'">'+IC.alert+'<span><strong>Доказательность расчёта: '+rw(c)+'.</strong> '+esc(iso.d)+'</span></div>';
  if(is.length){h+='<div class="foot"><strong>Ограничения расчёта</strong><ol>';is.forEach(function(x){h+='<li>'+esc(x[1])+'</li>';});h+='</ol></div>';}
- h+='<div class="foot">Расчёт выполнен по модели Phillips ROI. Формула: ROI = (денежная выгода − затраты) / затраты × 100%. Нематериальные эффекты вынесены отдельно и не монетизированы.</div>';
+ h+='<div class="foot">Предварительная оценка на основе формулы ROI (ROI = (денежная выгода − затраты) / затраты × 100%) и принципов методологии Phillips. Расчёт предполагает, что эффект сохраняется в течение года. Результат не доказывает причинно-следственную связь, если не применялась контрольная группа или другой строгий метод изоляции. Нематериальные эффекты вынесены отдельно и не монетизированы.</div>';
  $("rB").innerHTML=h;$("out").textContent=genText();
 }
 var mode="input",step=1;
@@ -523,7 +542,7 @@ document.addEventListener("input",function(ev){
    if(f==="infl")card.querySelector(".pct").textContent=(+e.infl||0)+"%";
    renderStrip();renderNotes();}
  }
- else if(t.id==="fProg")S.prog=t.value;
+ else if(t.id==="fProg"){S.prog=t.value;var db=$("demoBanner");if(db)db.style.display="none";}
  else if(t.id==="fParts")S.parts=+t.value;
 });
 document.addEventListener("change",function(ev){if(ev.target.id==="tone"){S.tone=ev.target.value;renderReport();}});
@@ -534,7 +553,7 @@ document.addEventListener("click",function(ev){
  if(b.id==="tabI")setMode("input");
  else if(b.id==="tabR")setMode("report");
  else if(b.dataset.cp!==undefined){var i=+b.dataset.cp;S.costs.push(i<0?{n:"Своя строка",v:0}:{n:COSTP[i][0],v:COSTP[i][1]});renderCosts();renderStrip();markSteps();renderNotes();}
- else if(b.dataset.ep!==undefined){var j=+b.dataset.ep;var ne=j<0?{name:"Свой показатель",dir:"up",unit:"шт",was:0,now:0,cost:0,freq:1,base:0,hint:""}:cp(EFFP[j]);ne.infl=40;S.effects.push(ne);renderEffects();renderStrip();markSteps();renderNotes();}
+ else if(b.dataset.ep!==undefined){var j=+b.dataset.ep;var ne=j<0?{name:"Свой показатель",dir:"up",unit:"шт",was:0,now:0,cost:0,freq:1,base:0,margin:100,hint:"Было/стало — значения до и после обучения. Цена единицы — сколько рублей стоит одна штука эффекта. Частота — сколько раз за год это повторяется. Вклад обучения — какую долю изменения даёт именно обучение."}:cp(EFFP[j]);ne.infl=40;S.effects.push(ne);renderEffects();renderStrip();markSteps();renderNotes();}
  else if(b.dataset.dc!==undefined){S.costs.splice(+b.dataset.dc,1);renderCosts();renderStrip();markSteps();renderNotes();}
  else if(b.dataset.de!==undefined){S.effects.splice(+b.dataset.de,1);renderEffects();renderStrip();markSteps();renderNotes();}
  else if(b.dataset.in!==undefined){var n=INT[+b.dataset.in];S.intang[n]=!S.intang[n];renderIso();}
@@ -542,6 +561,7 @@ document.addEventListener("click",function(ev){
   function ok(){b.innerHTML=IC.check+"Скопировано";setTimeout(function(){b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Копировать текст';},1600);}
   function fb(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(x){}document.body.removeChild(ta);}}
  else if(b.id==="printB")window.print();
+ else if(b.id==="clearBtn"){S={prog:"",parts:0,iso:4,tone:S.tone,costs:[],effects:[],intang:{}};$("fProg").value="";$("fParts").value="";var db=$("demoBanner");if(db)db.style.display="none";setStep(1);render();}
  else if(b.id==="saveB"){try{localStorage.setItem("txdg_roi",JSON.stringify(S));b.textContent="Сохранено ✓";setTimeout(function(){b.textContent="Сохранить";},1600);}catch(x){b.textContent="Ошибка";setTimeout(function(){b.textContent="Сохранить";},1600);}}
  else if(b.id==="loadB"){try{var raw=localStorage.getItem("txdg_roi");if(!raw){b.textContent="Нет данных";setTimeout(function(){b.textContent="Загрузить";},1600);return;}S=JSON.parse(raw);$("fProg").value=S.prog;$("fParts").value=S.parts;$("tone").value=S.tone;render();b.textContent="Загружено ✓";setTimeout(function(){b.textContent="Загрузить";},1600);}catch(x){}}
 });
