@@ -364,8 +364,21 @@ function issues(){
  return a;
 }
 function reliab(){var v=ISO[S.iso].w;issues().forEach(function(x){v-=x[0]==="bad"?18:8;});return Math.max(5,Math.min(100,v));}
-function rc(c){return c>=75?"var(--good)":c>=45?"var(--warn)":"var(--bad)";}
-function rbg(c){return c>=75?"var(--good-bg)":c>=45?"var(--warn-bg)":"var(--bad-bg)";}
+// Плавный градиент достоверности: 15% чистый красный → 95% чистый зелёный.
+// Цвет — непрерывная функция процента, проценты и штрафы не меняются.
+function _lerp(a,b,t){return Math.round(a+(b-a)*t);}
+function _relRGB(c){
+ // опорные точки: 15 красный, 55 янтарный, 95 зелёный
+ var stops=[[15,196,44,44],[55,180,119,9],[95,14,138,95]];
+ var p=Math.max(15,Math.min(95,c));
+ var lo=stops[0],hi=stops[stops.length-1];
+ for(var i=0;i<stops.length-1;i++){if(p>=stops[i][0]&&p<=stops[i+1][0]){lo=stops[i];hi=stops[i+1];break;}}
+ var t=(p-lo[0])/((hi[0]-lo[0])||1);
+ return [_lerp(lo[1],hi[1],t),_lerp(lo[2],hi[2],t),_lerp(lo[3],hi[3],t)];
+}
+function rc(c){var r=_relRGB(c);return "rgb("+r[0]+","+r[1]+","+r[2]+")";}          // насыщенный — для заливки шкалы/баров
+function rcT(c){var r=_relRGB(c);return "rgb("+Math.round(r[0]*.72)+","+Math.round(r[1]*.72)+","+Math.round(r[2]*.72)+")";} // затемнённый — для текста (контраст AA)
+function rbg(c){var r=_relRGB(c);return "rgba("+r[0]+","+r[1]+","+r[2]+",0.14)";}
 function rw(c){return c>=75?"высокая":c>=45?"средняя":"низкая";}
 
 function renderStrip(){
@@ -376,7 +389,7 @@ function renderStrip(){
  $("hBcr").textContent=t.tc>0?t.bcr.toFixed(1)+":1":"—";
  $("hRoi").style.color=t.roi<0?"var(--bad)":"var(--primary)";
  var f=$("relFill");f.style.width=c+"%";f.style.background=rc(c);
- var rv=$("relVal");rv.textContent=rw(c)+" · "+c+"%";rv.style.color=rc(c);rv.style.background=rbg(c);
+ var rv=$("relVal");rv.textContent=rw(c)+" · "+c+"%";rv.style.color=rcT(c);rv.style.background=rbg(c);
 }
 function renderCosts(){
  $("cPre").innerHTML=COSTP.map(function(p,i){
@@ -425,7 +438,7 @@ function renderIso(){
   var on=i===S.iso,bad=m.v==="__none__";
   return '<div class="iso'+(on?" on":"")+(bad?" warn":"")+'" data-iso="'+i+'"><div class="iso-h">'
    +'<span class="iso-l"><span class="iso-radio"></span><span class="iso-n">'+esc(m.l)+'</span></span>'
-   +'<span class="iso-w" style="background:'+rbg(m.w)+';color:'+rc(m.w)+'">базовая '+m.w+'%</span>'
+   +'<span class="iso-w" style="background:'+rbg(m.w)+';color:'+rcT(m.w)+'">базовая '+m.w+'%</span>'
    +'</div><div class="iso-d">'+esc(m.d)+'</div></div>';
  }).join("");
  $("nRows").innerHTML=INT.map(function(t,i){
@@ -468,7 +481,7 @@ function renderReport(){
  var t=totals(),iso=ISO[S.iso],c=reliab(),is=issues();
  $("rT").textContent="Оценка ROI программы «"+S.prog+"»";
  $("rS").textContent="Участников: "+S.parts+" · метод изоляции: "+iso.l+" · модель Phillips ROI";
- var badge=$("rBadge");badge.textContent="достоверность "+rw(c)+" · "+c+"%";badge.style.background=rbg(c);badge.style.color=rc(c);
+ var badge=$("rBadge");badge.textContent="достоверность "+rw(c)+" · "+c+"%";badge.style.background=rbg(c);badge.style.color=rcT(c);
  var maxB=Math.max.apply(null,t.rows.map(function(r){return Math.abs(r.r.b);}).concat([1]));
  var h='<div class="rep-m">'
   +'<div><div class="k">ROI</div><div class="v"'+(t.roi<0?' style="color:var(--bad)"':"")+'>'+Math.round(t.roi)+'%</div></div>'
@@ -486,7 +499,7 @@ function renderReport(){
  h+='<div class="tot"><span>Затраты <span class="num">'+fmt(t.tc)+'</span> ₽</span><span>Денежная выгода <span class="num">'+fmt(t.tb)+'</span> ₽/год</span></div>';
  var sel=INT.filter(function(x){return S.intang[x];});
  if(sel.length){h+='<div style="margin-top:28px"><div class="sec-t">Нематериальные эффекты — не входят в ROI</div><div class="tags">';sel.forEach(function(x){h+='<span class="tag">'+esc(x)+'</span>';});h+='</div></div>';}
- h+='<div class="relbox" style="background:'+rbg(c)+';color:'+rc(c)+'">'+IC.alert+'<span><strong>Достоверность оценки '+rw(c)+' — '+c+'%.</strong> '+esc(iso.d)+'</span></div>';
+ h+='<div class="relbox" style="background:'+rbg(c)+';color:'+rcT(c)+'">'+IC.alert+'<span><strong>Достоверность оценки '+rw(c)+' — '+c+'%.</strong> '+esc(iso.d)+'</span></div>';
  if(is.length){h+='<div class="foot"><strong>Ограничения расчёта</strong><ol>';is.forEach(function(x){h+='<li>'+esc(x[1])+'</li>';});h+='</ol></div>';}
  h+='<div class="foot">Расчёт выполнен по модели Phillips ROI. Формула: ROI = (денежная выгода − затраты) / затраты × 100%. Нематериальные эффекты вынесены отдельно и не монетизированы.</div>';
  $("rB").innerHTML=h;$("out").textContent=genText();
